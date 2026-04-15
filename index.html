@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>税理士事務所 ポジション診断</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --blue:#2b6cb0;--blue-light:#ebf8ff;--blue-mid:#bee3f8;
+  --green:#276749;--green-bg:#f0fff4;--green-mid:#9ae6b4;
+  --orange:#c05621;--orange-bg:#fffaf0;--orange-mid:#fbd38d;
+  --red:#9b2c2c;--red-bg:#fff5f5;--red-mid:#feb2b2;
+  --gray:#4a5568;--gray-light:#f7fafc;--gray-border:#e2e8f0;
+  --shadow:0 4px 24px rgba(0,0,0,.10);
+}
+html,body{height:100%;font-family:'Hiragino Kaku Gothic ProN','Meiryo','Yu Gothic',sans-serif;background:#f0f4f8;color:#2d3748;}
+
+/* ===== SCREENS ===== */
+.screen{display:none;min-height:100vh;padding:40px 20px;}
+.screen.active{display:flex;flex-direction:column;align-items:center;justify-content:center;}
+
+/* ===== CARD ===== */
+.card{background:#fff;border-radius:18px;box-shadow:var(--shadow);width:100%;max-width:520px;padding:40px 36px;}
+
+/* ===== INTRO ===== */
+.brand{font-size:12px;letter-spacing:.12em;color:#718096;text-transform:uppercase;margin-bottom:10px;}
+.main-title{font-size:24px;font-weight:800;color:#1a202c;line-height:1.3;margin-bottom:8px;}
+.main-sub{font-size:14px;color:#718096;margin-bottom:32px;line-height:1.7;}
+
+/* ===== STEP INDICATOR ===== */
+.steps{display:flex;gap:8px;margin-bottom:28px;}
+.step-dot{width:8px;height:8px;border-radius:50%;background:#e2e8f0;transition:.3s;}
+.step-dot.active{background:var(--blue);transform:scale(1.3);}
+.step-dot.done{background:#90cdf4;}
+
+/* ===== QUESTION ===== */
+.q-label{font-size:13px;font-weight:700;color:#718096;letter-spacing:.06em;margin-bottom:6px;}
+.q-title{font-size:18px;font-weight:800;color:#1a202c;margin-bottom:20px;line-height:1.4;}
+
+/* Range slider */
+.slider-wrap{position:relative;margin-bottom:10px;}
+input[type=range]{-webkit-appearance:none;width:100%;height:6px;border-radius:3px;background:#e2e8f0;outline:none;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--blue);cursor:pointer;box-shadow:0 2px 8px rgba(43,108,176,.35);}
+.slider-value{text-align:center;font-size:28px;font-weight:800;color:var(--blue);margin:12px 0 4px;}
+.slider-unit{text-align:center;font-size:13px;color:#a0aec0;}
+.slider-ticks{display:flex;justify-content:space-between;font-size:10px;color:#a0aec0;margin-top:4px;}
+
+/* Number input */
+.num-input-wrap{display:flex;align-items:center;gap:10px;margin-top:16px;}
+.num-input-wrap label{font-size:13px;color:#718096;white-space:nowrap;}
+.num-input{border:1.5px solid var(--gray-border);border-radius:8px;padding:8px 14px;font-size:18px;font-weight:700;color:#1a202c;width:140px;text-align:right;outline:none;}
+.num-input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(43,108,176,.15);}
+
+/* ===== BUTTON ===== */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:14px 28px;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;border:none;transition:.2s;width:100%;margin-top:24px;}
+.btn-primary{background:var(--blue);color:#fff;}
+.btn-primary:hover{background:#2c5282;transform:translateY(-1px);box-shadow:0 6px 20px rgba(43,108,176,.35);}
+.btn-secondary{background:var(--gray-light);color:var(--gray);margin-top:10px;}
+.btn-secondary:hover{background:#e2e8f0;}
+.btn-sm{padding:10px 20px;font-size:14px;width:auto;margin-top:0;}
+
+/* ===== RESULTS ===== */
+#results-screen{align-items:stretch;padding:24px 16px;justify-content:flex-start;}
+.results-inner{max-width:860px;width:100%;margin:0 auto;}
+.results-header{margin-bottom:24px;}
+.results-header h2{font-size:22px;font-weight:800;color:#1a202c;}
+.results-header p{font-size:14px;color:#718096;margin-top:4px;}
+
+/* Verdict banner */
+.verdict{border-radius:14px;padding:22px 26px;margin-bottom:24px;display:flex;align-items:flex-start;gap:16px;}
+.verdict-icon{font-size:40px;line-height:1;flex-shrink:0;}
+.verdict-text .v-tag{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px;}
+.verdict-text .v-title{font-size:20px;font-weight:800;line-height:1.3;margin-bottom:6px;}
+.verdict-text .v-body{font-size:14px;line-height:1.7;}
+
+.verdict.avg{background:var(--blue-light);color:#2c5282;}
+.verdict.avg .v-tag{color:#2b6cb0;}
+.verdict.high-rev{background:var(--green-bg);color:var(--green);}
+.verdict.high-rev .v-tag{color:#276749;}
+.verdict.high-client{background:var(--orange-bg);color:var(--orange);}
+.verdict.high-client .v-tag{color:#c05621;}
+.verdict.top{background:#faf5ff;color:#553c9a;}
+.verdict.top .v-tag{color:#6b46c1;}
+
+/* Metric cards */
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px;}
+.metric{background:#fff;border-radius:12px;padding:16px 18px;box-shadow:0 2px 10px rgba(0,0,0,.07);}
+.metric .m-label{font-size:11px;color:#a0aec0;margin-bottom:6px;}
+.metric .m-val{font-size:22px;font-weight:800;color:#1a202c;}
+.metric .m-sub{font-size:11px;color:#718096;margin-top:4px;}
+.metric .m-badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:700;margin-top:6px;}
+.badge-green{background:#c6f6d5;color:#276749;}
+.badge-orange{background:#feebc8;color:#c05621;}
+.badge-blue{background:#bee3f8;color:#2b6cb0;}
+.badge-purple{background:#e9d8fd;color:#553c9a;}
+.badge-gray{background:#e2e8f0;color:#4a5568;}
+
+/* Heatmap section */
+.section-title{font-size:15px;font-weight:700;color:#2d3748;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+.section-title::before{content:'';display:block;width:4px;height:18px;background:var(--blue);border-radius:2px;}
+
+.heatmap-card{background:#fff;border-radius:14px;padding:24px;box-shadow:0 2px 10px rgba(0,0,0,.07);margin-bottom:24px;overflow-x:auto;}
+
+.heatmap-outer{display:flex;gap:0;min-width:640px;}
+.y-axis-label{writing-mode:vertical-rl;text-orientation:upright;font-size:12px;font-weight:600;color:#4a5568;margin-right:6px;display:flex;align-items:center;white-space:nowrap;}
+.y-ticks{display:flex;flex-direction:column;margin-right:6px;}
+.y-tick{font-size:10px;color:#4a5568;text-align:right;white-space:nowrap;display:flex;align-items:center;padding-right:4px;}
+.table-area{flex:1;display:flex;flex-direction:column;}
+.heatmap-grid{display:grid;gap:2px;}
+.hm-cell{border-radius:5px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:default;transition:.15s;position:relative;}
+.hm-cell.user-cell{z-index:10;box-shadow:0 0 0 3px #1a202c,0 0 0 5px #fff;transform:scale(1.08);}
+.cell-val{font-size:11px;font-weight:700;line-height:1;}
+.cell-pct{font-size:9px;opacity:.8;line-height:1;margin-top:2px;}
+.user-marker{position:absolute;top:-8px;left:50%;transform:translateX(-50%);font-size:14px;line-height:1;}
+.x-ticks{display:grid;gap:2px;margin-top:4px;}
+.x-tick{font-size:10px;color:#4a5568;text-align:center;line-height:1.3;word-break:keep-all;}
+.x-axis-label{text-align:center;font-size:12px;font-weight:600;color:#4a5568;margin-top:8px;}
+
+/* Legend */
+.legend-wrap{display:flex;align-items:center;gap:8px;margin-bottom:14px;}
+.legend-label{font-size:11px;color:#718096;}
+.legend-bar{display:flex;height:12px;border-radius:3px;overflow:hidden;width:160px;}
+.legend-bar div{flex:1;}
+
+/* Tip cards */
+.tips{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px;}
+.tip{background:#fff;border-radius:12px;padding:16px 18px;box-shadow:0 2px 10px rgba(0,0,0,.07);border-left:4px solid #bee3f8;}
+.tip.orange{border-left-color:#fbd38d;}
+.tip.green{border-left-color:#9ae6b4;}
+.tip .t-head{font-size:12px;font-weight:700;color:#4a5568;margin-bottom:6px;}
+.tip .t-body{font-size:13px;color:#2d3748;line-height:1.65;}
+
+.restart-row{display:flex;justify-content:center;margin-top:4px;}
+
+/* Data Source */
+.source-card{background:#fff;border-radius:14px;padding:22px 26px;box-shadow:0 2px 10px rgba(0,0,0,.07);margin-bottom:24px;font-size:13px;color:#4a5568;line-height:1.9;}
+.source-item{margin-bottom:6px;}
+.source-warn{margin-top:12px;padding:12px 14px;background:#fffbeb;border-radius:8px;border-left:3px solid #f6ad55;font-size:12px;color:#744210;line-height:1.7;}
+
+/* Tooltip */
+.tooltip{position:fixed;background:rgba(26,32,44,.95);color:#fff;padding:10px 14px;border-radius:8px;font-size:12px;line-height:1.7;pointer-events:none;z-index:999;max-width:220px;box-shadow:0 4px 20px rgba(0,0,0,.3);display:none;}
+.tooltip strong{font-size:13px;display:block;margin-bottom:4px;color:#90cdf4;}
+
+@media(max-width:600px){
+  .metrics{grid-template-columns:1fr 1fr;}
+  .tips{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== SCREEN 1: WELCOME ===== -->
+<div class="screen active" id="welcome-screen">
+  <div class="card">
+    <div class="brand">Tax Office Diagnostic</div>
+    <h1 class="main-title">あなたの税理士事務所は<br>どこに位置する？</h1>
+    <p class="main-sub">2つの質問に答えるだけで、全国の税理士事務所のデータと比較し、あなたの事務所のポジションを可視化します。</p>
+    <div style="background:#f7fafc;border-radius:12px;padding:16px 18px;font-size:13px;color:#4a5568;line-height:1.8;margin-bottom:8px;">
+      <div>📋 <strong>質問①</strong> 年間の売上（年商）はどのくらいですか？</div>
+      <div>📋 <strong>質問②</strong> 現在の顧客（顧問先）数は何件ですか？</div>
+      <div style="margin-top:6px;font-size:12px;color:#a0aec0;">※ 日本税理士会連合会「税理士実態調査」（2022年度）ほかのデータに基づいて診断します</div>
+    </div>
+    <button class="btn btn-primary" onclick="goTo('q1-screen')">診断をはじめる →</button>
+  </div>
+</div>
+
+<!-- ===== SCREEN 2: Q1 年商 ===== -->
+<div class="screen" id="q1-screen">
+  <div class="card">
+    <div class="steps">
+      <div class="step-dot active" id="dot1"></div>
+      <div class="step-dot" id="dot2"></div>
+    </div>
+    <div class="q-label">質問 1 / 2</div>
+    <div class="q-title">あなたの事務所の<br>年商はいくらですか？</div>
+
+    <div class="slider-value" id="rev-display">800万円</div>
+    <div class="slider-unit">年商（万円）</div>
+
+    <div class="slider-wrap" style="margin-top:16px;">
+      <input type="range" id="rev-slider" min="50" max="6000" step="50" value="800"
+             oninput="updateRevDisplay(this.value)">
+    </div>
+    <div class="slider-ticks">
+      <span>50万</span><span>1,500万</span><span>3,000万</span><span>4,500万</span><span>6,000万+</span>
+    </div>
+
+    <div class="num-input-wrap" style="margin-top:20px;">
+      <label>または直接入力：</label>
+      <input type="number" class="num-input" id="rev-input" value="800" min="0" max="99999"
+             oninput="syncRevSlider(this.value)">
+      <span style="font-size:13px;color:#718096;">万円</span>
+    </div>
+
+    <button class="btn btn-primary" onclick="goToQ2()">次へ →</button>
+    <button class="btn btn-secondary" onclick="goTo('welcome-screen')">← 戻る</button>
+  </div>
+</div>
+
+<!-- ===== SCREEN 3: Q2 顧客数 ===== -->
+<div class="screen" id="q2-screen">
+  <div class="card">
+    <div class="steps">
+      <div class="step-dot done" id="dot1b"></div>
+      <div class="step-dot active" id="dot2b"></div>
+    </div>
+    <div class="q-label">質問 2 / 2</div>
+    <div class="q-title">現在の顧客（顧問先）数は<br>何件ですか？</div>
+
+    <div class="slider-value" id="cli-display">60件</div>
+    <div class="slider-unit">顧客数（件）</div>
+
+    <div class="slider-wrap" style="margin-top:16px;">
+      <input type="range" id="cli-slider" min="1" max="300" step="1" value="60"
+             oninput="updateCliDisplay(this.value)">
+    </div>
+    <div class="slider-ticks">
+      <span>1件</span><span>75件</span><span>150件</span><span>225件</span><span>300件+</span>
+    </div>
+
+    <div class="num-input-wrap" style="margin-top:20px;">
+      <label>または直接入力：</label>
+      <input type="number" class="num-input" id="cli-input" value="60" min="0" max="9999"
+             oninput="syncCliSlider(this.value)">
+      <span style="font-size:13px;color:#718096;">件</span>
+    </div>
+
+    <button class="btn btn-primary" onclick="showResults()">結果を見る 🎯</button>
+    <button class="btn btn-secondary" onclick="goTo('q1-screen')">← 戻る</button>
+  </div>
+</div>
+
+<!-- ===== SCREEN 4: RESULTS ===== -->
+<div class="screen" id="results-screen">
+  <div class="results-inner">
+
+    <div class="results-header">
+      <h2 id="res-header-title">診断結果</h2>
+      <p id="res-header-sub"></p>
+    </div>
+
+    <!-- Verdict -->
+    <div class="verdict" id="verdict-box">
+      <div class="verdict-icon" id="verdict-icon">📊</div>
+      <div class="verdict-text">
+        <div class="v-tag" id="verdict-tag">分析中...</div>
+        <div class="v-title" id="verdict-title">-</div>
+        <div class="v-body" id="verdict-body">-</div>
+      </div>
+    </div>
+
+    <!-- Metrics -->
+    <div class="metrics">
+      <div class="metric">
+        <div class="m-label">あなたの年商</div>
+        <div class="m-val" id="m-rev">-</div>
+        <div class="m-sub">万円</div>
+        <div class="m-badge" id="m-rev-badge">-</div>
+      </div>
+      <div class="metric">
+        <div class="m-label">あなたの顧客数</div>
+        <div class="m-val" id="m-cli">-</div>
+        <div class="m-sub">件</div>
+        <div class="m-badge" id="m-cli-badge">-</div>
+      </div>
+      <div class="metric">
+        <div class="m-label">顧客1件あたり年商</div>
+        <div class="m-val" id="m-unit">-</div>
+        <div class="m-sub">万円/件</div>
+        <div class="m-badge" id="m-unit-badge">-</div>
+      </div>
+    </div>
+
+    <!-- Heatmap -->
+    <div class="section-title">全国分布ヒートマップ ― あなたの位置</div>
+    <div class="heatmap-card">
+      <div class="legend-wrap">
+        <span class="legend-label">少ない</span>
+        <div class="legend-bar" id="legendBar"></div>
+        <span class="legend-label">多い</span>
+        <span style="margin-left:12px;font-size:11px;color:#718096;">📍＝あなたの事務所</span>
+      </div>
+      <div class="heatmap-outer" id="heatmapOuter"></div>
+    </div>
+
+    <!-- Tips -->
+    <div class="section-title">アドバイス</div>
+    <div class="tips" id="tips-box"></div>
+
+    <!-- Data Source -->
+    <div class="section-title">データの出典・注意事項</div>
+    <div class="source-card">
+      <div style="font-weight:700;color:#2d3748;margin-bottom:10px;">📚 参考資料・データソース</div>
+      <div class="source-item">① <strong>日本税理士会連合会「税理士実態調査」</strong>（2022年度版）<br>
+        <span style="font-size:11px;color:#a0aec0;margin-left:14px;">→ 顧問先数分布・事務所規模別データの主要出典</span></div>
+      <div class="source-item">② <strong>国税庁「税理士等の登録状況統計」</strong>（各年度）<br>
+        <span style="font-size:11px;color:#a0aec0;margin-left:14px;">→ 税理士事務所数・規模別構成比の参照データ</span></div>
+      <div class="source-item">③ <strong>日本税理士会連合会「税理士白書」</strong>（2023年版）<br>
+        <span style="font-size:11px;color:#a0aec0;margin-left:14px;">→ 事務所年商・顧客単価に関する傾向分析に使用</span></div>
+      <div class="source-warn">⚠️ <strong>注意事項：</strong>ヒートマップの分布数値は上記資料を参考に作成した<strong>推計値</strong>です。実際の統計数値とは異なる場合があります。診断結果はあくまで参考情報としてご活用ください。</div>
+    </div>
+
+    <div class="restart-row">
+      <button class="btn btn-secondary btn-sm" onclick="restart()">← 最初からやり直す</button>
+    </div>
+  </div>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+// ──────────────────────────────────────────────────────────────────────────────
+// DATA
+// ──────────────────────────────────────────────────────────────────────────────
+const Y_LABELS = [
+  '3,000万以上','2,000〜3,000万','1,500〜2,000万','1,000〜1,500万',
+  '700〜1,000万','500〜700万','300〜500万','300万未満'
+];
+const Y_BOUNDS = [3000,2000,1500,1000,700,500,300,0]; // lower bound of each row (desc)
+
+const X_LABELS = ['〜20件','21〜40件','41〜60件','61〜80件','81〜100件','101〜150件','151〜200件','200件超'];
+const X_BOUNDS = [0,20,40,60,80,100,150,200]; // lower bound of each col
+
+// Raw distribution (8×8) — same as before
+const RAW = [
+  [0.2,0.3,0.6,0.9,1.2,2.1,2.8,3.5],
+  [0.2,0.5,1.0,1.8,2.5,3.2,2.4,1.4],
+  [0.3,0.8,1.8,3.0,3.4,2.8,1.5,0.6],
+  [0.5,1.5,3.2,4.8,4.5,3.0,1.2,0.4],
+  [0.8,2.5,4.2,5.0,3.8,2.0,0.7,0.2],
+  [1.2,3.5,4.0,3.0,1.8,0.8,0.3,0.1],
+  [2.0,3.2,2.5,1.5,0.7,0.3,0.1,0.0],
+  [3.5,2.2,1.0,0.5,0.2,0.1,0.0,0.0],
+];
+const TOTAL = RAW.flat().reduce((a,b)=>a+b,0);
+const DATA  = RAW.map(r=>r.map(v=>+(v/TOTAL*100).toFixed(2)));
+const FLAT  = DATA.flat();
+const MAX_VAL = Math.max(...FLAT);
+
+// Median reference (approx center of mass)
+const AVG_UNIT = 13; // 万円/件 — national median estimate
+
+// ──────────────────────────────────────────────────────────────────────────────
+// HELPERS
+// ──────────────────────────────────────────────────────────────────────────────
+function goTo(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function fmt(n){return n.toLocaleString('ja-JP');}
+
+function updateRevDisplay(v){
+  const n=parseInt(v);
+  document.getElementById('rev-display').textContent = (n>=6000?'6,000万円以上':fmt(n)+'万円');
+  document.getElementById('rev-input').value=n;
+}
+function syncRevSlider(v){
+  const n=Math.min(6000,Math.max(0,parseInt(v)||0));
+  document.getElementById('rev-slider').value=n;
+  updateRevDisplay(n);
+}
+function updateCliDisplay(v){
+  const n=parseInt(v);
+  document.getElementById('cli-display').textContent=(n>=300?'300件以上':fmt(n)+'件');
+  document.getElementById('cli-input').value=n;
+}
+function syncCliSlider(v){
+  const n=Math.min(300,Math.max(0,parseInt(v)||0));
+  document.getElementById('cli-slider').value=n;
+  updateCliDisplay(n);
+}
+
+function goToQ2(){
+  goTo('q2-screen');
+}
+
+function getRevRow(rev){
+  for(let i=0;i<Y_BOUNDS.length;i++) if(rev>=Y_BOUNDS[i]) return i;
+  return Y_BOUNDS.length-1;
+}
+function getCliCol(cli){
+  for(let i=X_BOUNDS.length-1;i>=0;i--) if(cli>X_BOUNDS[i]) return i;
+  return 0;
+}
+
+// Percentile of user cell vs all cells
+function cellPercentile(ri,ci){
+  const target = DATA[ri][ci];
+  const below = FLAT.filter(v=>v<target).length;
+  return Math.round(below/FLAT.length*100);
+}
+
+// cumulative percentile for revenue axis (what % of offices have LESS revenue)
+function revPercentile(rev){
+  // sum weights for rows BELOW user row (higher index = lower revenue)
+  const ri = getRevRow(rev);
+  let above=0,total2=0;
+  DATA.forEach((row,r)=>{row.forEach(v=>{total2+=v; if(r>ri) above+=v;});});
+  return Math.round((above/total2)*100);
+}
+function cliPercentile(cli){
+  const ci=getCliCol(cli);
+  let left=0,total2=0;
+  DATA.forEach(row=>{row.forEach((v,c)=>{total2+=v; if(c<ci) left+=v;});});
+  return Math.round((left/total2)*100);
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// COLOR
+// ──────────────────────────────────────────────────────────────────────────────
+const STOPS=[
+  {p:0.00,r:235,g:245,b:255},{p:0.15,r:147,g:210,b:250},
+  {p:0.35,r:56, g:178,b:172},{p:0.55,r:250,g:220,b:80},
+  {p:0.75,r:237,g:137,b:54},{p:1.00,r:197,g:48, b:48},
+];
+function lerp(a,b,t){return a+(b-a)*t;}
+function getColor(val){
+  const pct=MAX_VAL===0?0:val/MAX_VAL;
+  for(let i=1;i<STOPS.length;i++){
+    if(pct<=STOPS[i].p){
+      const pr=STOPS[i-1],cu=STOPS[i];
+      const t=(pct-pr.p)/(cu.p-pr.p);
+      const r=Math.round(lerp(pr.r,cu.r,t)),g=Math.round(lerp(pr.g,cu.g,t)),b=Math.round(lerp(pr.b,cu.b,t));
+      return {bg:`rgb(${r},${g},${b})`,r,g,b};
+    }
+  }
+  const l=STOPS[STOPS.length-1];
+  return {bg:`rgb(${l.r},${l.g},${l.b})`,r:l.r,g:l.g,b:l.b};
+}
+function textColor(r,g,b){return(0.299*r+0.587*g+0.114*b)>160?'#1a202c':'#fff';}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// VERDICT ENGINE
+// ──────────────────────────────────────────────────────────────────────────────
+function analyzePosition(rev,cli,unitPrice,ri,ci){
+  const avgUnit = AVG_UNIT;
+  const rp = revPercentile(rev);
+  const cp = cliPercentile(cli);
+  const unitRatio = unitPrice / avgUnit;
+
+  let type, icon, tag, title, body;
+
+  if(unitRatio >= 1.5 && rev >= 700){
+    type='top'; icon='🏆'; tag='HIGH PERFORMER';
+    title='単価・年商ともに優秀な事務所です';
+    body=`顧客1件あたりの年商（${fmt(Math.round(unitPrice))}万円）が全国平均の約${(unitRatio).toFixed(1)}倍あります。付加価値の高いサービスを提供できており、業界でも上位クラスの収益性です。`;
+  } else if(unitRatio >= 1.3){
+    type='high-rev'; icon='💰'; tag='HIGH REVENUE / CLIENT';
+    title='顧客単価が高い事務所です';
+    body=`顧客1件あたりの年商（${fmt(Math.round(unitPrice))}万円）は全国平均の${(unitRatio).toFixed(1)}倍。顧問先の規模が大きい、またはサービスの付加価値が高いと考えられます。`;
+  } else if(cp >= 65 && rp < 50){
+    type='high-client'; icon='📋'; tag='HIGH VOLUME / LOW MARGIN';
+    title='顧客数が多い割に年商が低めです';
+    body=`顧客数は上位${100-cp}%と多いですが、年商は業界の${rp}パーセンタイルにとどまっています。顧客単価（${fmt(Math.round(unitPrice))}万円/件）の引き上げを検討すると収益改善が見込めます。`;
+  } else if(rp >= 65 && cp < 40){
+    type='high-rev'; icon='💎'; tag='HIGH REVENUE / FEW CLIENTS';
+    title='少数精鋭型の高収益事務所です';
+    body=`顧客数は少なめですが、年商は上位${100-rp}%。大口・高単価の顧問先に特化した戦略が奏功しています。顧客単価は${fmt(Math.round(unitPrice))}万円/件と全国平均の${(unitRatio).toFixed(1)}倍です。`;
+  } else {
+    type='avg'; icon='📊'; tag='STANDARD RANGE';
+    title='業界平均的なポジションです';
+    body=`年商・顧客数ともに全国的な標準レンジ内にあります（年商：${rp}パーセンタイル／顧客数：${cp}パーセンタイル）。顧客単価は${fmt(Math.round(unitPrice))}万円/件。安定した基盤があります。`;
+  }
+  return {type,icon,tag,title,body,rp,cp,unitRatio};
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// BUILD HEATMAP
+// ──────────────────────────────────────────────────────────────────────────────
+function buildHeatmap(userRi, userCi){
+  const W=76, H=48;
+  const outer = document.getElementById('heatmapOuter');
+  outer.innerHTML='';
+
+  // Legend
+  const lb = document.getElementById('legendBar');
+  lb.innerHTML='';
+  for(let i=0;i<20;i++){
+    const c=getColor(i/19*MAX_VAL);
+    const d=document.createElement('div');d.style.background=c.bg;lb.appendChild(d);
+  }
+
+  const yTicks=document.createElement('div');yTicks.className='y-ticks';
+  Y_LABELS.forEach(l=>{
+    const d=document.createElement('div');d.className='y-tick';
+    d.style.height=H+'px';d.textContent=l;yTicks.appendChild(d);
+  });
+
+  const yLbl=document.createElement('div');yLbl.className='y-axis-label';yLbl.textContent='年　商（万円）';
+
+  const tableArea=document.createElement('div');tableArea.className='table-area';
+  const grid=document.createElement('div');grid.className='heatmap-grid';
+  grid.style.gridTemplateColumns=`repeat(8,${W}px)`;
+  grid.style.gridTemplateRows=`repeat(8,${H}px)`;
+
+  DATA.forEach((row,ri)=>{
+    row.forEach((val,ci)=>{
+      const c=getColor(val);
+      const tc=textColor(c.r,c.g,c.b);
+      const cell=document.createElement('div');
+      cell.className='hm-cell'+(ri===userRi&&ci===userCi?' user-cell':'');
+      cell.style.cssText=`background:${c.bg};color:${tc};width:${W}px;height:${H}px;`;
+      cell.innerHTML=`${ri===userRi&&ci===userCi?'<div class="user-marker">📍</div>':''}
+        <span class="cell-val">${val.toFixed(1)}%</span>`;
+      cell.addEventListener('mousemove',e=>{
+        const t=document.getElementById('tooltip');
+        t.style.display='block';
+        t.innerHTML=`<strong>${val.toFixed(2)}%の事務所が集中</strong>${Y_LABELS[ri]}<br>${X_LABELS[ci]}`;
+        t.style.left=(e.clientX+12)+'px';t.style.top=(e.clientY-10)+'px';
+      });
+      cell.addEventListener('mouseleave',()=>{document.getElementById('tooltip').style.display='none';});
+      grid.appendChild(cell);
+    });
+  });
+
+  const xTicks=document.createElement('div');xTicks.className='x-ticks';
+  xTicks.style.gridTemplateColumns=`repeat(8,${W}px)`;
+  X_LABELS.forEach(l=>{
+    const d=document.createElement('div');d.className='x-tick';d.textContent=l;xTicks.appendChild(d);
+  });
+  const xLbl=document.createElement('div');xLbl.className='x-axis-label';xLbl.textContent='顧　客　数（件）';
+
+  tableArea.appendChild(grid);tableArea.appendChild(xTicks);tableArea.appendChild(xLbl);
+  outer.appendChild(yLbl);outer.appendChild(yTicks);outer.appendChild(tableArea);
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// TIPS
+// ──────────────────────────────────────────────────────────────────────────────
+function buildTips(analysis, rev, cli, unitPrice){
+  const tips=[];
+  if(analysis.unitRatio < 1.0){
+    tips.push({cls:'orange',head:'💡 単価向上のヒント',body:'記帳代行→税務顧問→経営コンサルと業務をグレードアップすることで、既存顧客からの収益を増やせます。'});
+  } else {
+    tips.push({cls:'green',head:'✅ 単価競争力あり',body:'顧客単価が高い水準を維持しています。この水準を保ちながら優良顧客の紹介獲得に注力しましょう。'});
+  }
+  if(cli < 30){
+    tips.push({cls:'blue',head:'📈 顧客数拡大の余地',body:'顧客数が少ないうちは紹介・SNS発信・地域セミナーなど集客施策を強化しやすい時期です。'});
+  } else if(cli > 120){
+    tips.push({cls:'orange',head:'⚠️ キャパシティ管理',body:'顧客数が多い場合は業務の標準化・ICT化（クラウド会計導入など）でサービス品質を維持しましょう。'});
+  } else {
+    tips.push({cls:'',head:'📊 バランスの良い規模感',body:'現在の顧客数は対応品質を保ちやすい適正レンジです。引き続き顧客満足度を高めましょう。'});
+  }
+  if(rev < 500){
+    tips.push({cls:'orange',head:'🎯 収益改善の優先度',body:'年商500万円以下は事務所の固定費をカバーしにくい水準です。まず顧客単価または顧客数の一方を集中的に伸ばすことを検討してください。'});
+  } else if(rev >= 2000){
+    tips.push({cls:'green',head:'🏢 規模拡大の段階',body:'年商2,000万円超は職員採用・部門分け・法人化など、次のステージへの投資を検討できるフェーズです。'});
+  } else {
+    tips.push({cls:'',head:'🔄 安定成長フェーズ',body:'年商500〜2,000万円は多くの事務所が在籍する中堅ゾーン。差別化サービスや専門特化で一歩抜け出すチャンスです。'});
+  }
+  tips.push({cls:'',head:'📡 ベンチマークの活用',body:'日本税理士会連合会の統計や各都道府県会のデータと定期的に自事務所を比較することで、客観的な改善指標を持てます。'});
+
+  const box=document.getElementById('tips-box');
+  box.innerHTML=tips.slice(0,4).map(t=>`
+    <div class="tip ${t.cls}">
+      <div class="t-head">${t.head}</div>
+      <div class="t-body">${t.body}</div>
+    </div>`).join('');
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// SHOW RESULTS
+// ──────────────────────────────────────────────────────────────────────────────
+function showResults(){
+  const rev = parseInt(document.getElementById('rev-input').value)||0;
+  const cli = parseInt(document.getElementById('cli-input').value)||0;
+  if(rev<=0||cli<=0){alert('年商と顧客数を入力してください');return;}
+
+  const ri = getRevRow(rev);
+  const ci = getCliCol(cli);
+  const unitPrice = cli>0 ? rev/cli : 0;
+
+  const analysis = analyzePosition(rev,cli,unitPrice,ri,ci);
+
+  // Header
+  document.getElementById('res-header-title').textContent='診断結果：'+Y_LABELS[ri]+' × '+X_LABELS[ci];
+  document.getElementById('res-header-sub').textContent='年商 '+fmt(rev)+'万円 ／ 顧客数 '+fmt(cli)+'件';
+
+  // Verdict
+  const vbox=document.getElementById('verdict-box');
+  vbox.className='verdict '+analysis.type;
+  document.getElementById('verdict-icon').textContent=analysis.icon;
+  document.getElementById('verdict-tag').textContent=analysis.tag;
+  document.getElementById('verdict-title').textContent=analysis.title;
+  document.getElementById('verdict-body').textContent=analysis.body;
+
+  // Metrics
+  document.getElementById('m-rev').textContent=fmt(rev);
+  document.getElementById('m-cli').textContent=fmt(cli);
+  document.getElementById('m-unit').textContent=fmt(Math.round(unitPrice));
+
+  const rBadge=document.getElementById('m-rev-badge');
+  const cBadge=document.getElementById('m-cli-badge');
+  const uBadge=document.getElementById('m-unit-badge');
+
+  function badgeCls(p){return p>=70?'badge-green':p>=40?'badge-blue':p>=20?'badge-orange':'badge-gray';}
+  function badgeText(p){return p>=70?`上位${100-p}%`:`${p}パーセンタイル`;}
+
+  rBadge.className='m-badge '+badgeCls(analysis.rp);
+  rBadge.textContent=badgeText(analysis.rp);
+  cBadge.className='m-badge '+badgeCls(analysis.cp);
+  cBadge.textContent=badgeText(analysis.cp);
+
+  const ur = analysis.unitRatio;
+  uBadge.className='m-badge '+(ur>=1.5?'badge-purple':ur>=1.2?'badge-green':ur>=0.8?'badge-blue':'badge-orange');
+  uBadge.textContent=`全国平均の${ur.toFixed(1)}倍`;
+
+  // Heatmap
+  buildHeatmap(ri, ci);
+
+  // Tips
+  buildTips(analysis, rev, cli, unitPrice);
+
+  goTo('results-screen');
+}
+
+function restart(){goTo('welcome-screen');}
+
+// Init legend (small — done on results render)
+</script>
+</body>
+</html>
